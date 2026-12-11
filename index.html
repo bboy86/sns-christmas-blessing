@@ -50,6 +50,10 @@ section{padding-block:40px}
 .pt .core{fill:#f3d98a;transition:fill .2s,r .2s}
 .pt:hover .glow,.pt.lit .glow,.pt:focus-visible .glow,.pt.sel .glow{opacity:1;transform:scale(1)}
 .pt:hover .core,.pt.lit .core,.pt.sel .core,.pt:focus-visible .core{fill:#fffbe8}
+.pt .core{animation:twinkle 3s ease-in-out infinite;animation-delay:var(--d,0s);animation-duration:var(--t,3s)}
+@keyframes twinkle{0%,22%,48%,100%{opacity:.5}8%{opacity:1}34%{opacity:.85}}
+.pt:hover .core,.pt.lit .core,.pt.sel .core,.pt:focus-visible .core{animation:none;opacity:1}
+@media(prefers-reduced-motion:reduce){.pt .core{animation:none}}
 .verse{text-align:center}
 .verse blockquote{margin:0;font-size:19px;line-height:1.7;font-weight:600;color:var(--ivory)}
 .verse cite{display:block;margin-top:10px;font-style:normal;font-size:15px;color:var(--yel);font-weight:600}
@@ -335,6 +339,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     g.setAttribute('role', 'button');
     g.setAttribute('aria-label', c.name);
     g.dataset.i = i;
+    g.style.setProperty('--d', (-Math.random() * 3).toFixed(2) + 's');
+    g.style.setProperty('--t', (1.3 + Math.random() * 1.3).toFixed(2) + 's');
     g.innerHTML = '<circle r="14" fill="transparent"/><circle class="glow" r="15" fill="url(#g)"/><circle class="core" r="3"/>';
     dots.append(g);
   });
