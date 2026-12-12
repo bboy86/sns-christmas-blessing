@@ -54,6 +54,20 @@ section{padding-block:40px}
 @keyframes twinkle{0%,22%,48%,100%{opacity:.5}8%{opacity:1}34%{opacity:.85}}
 .pt:hover .core,.pt.lit .core,.pt.sel .core,.pt:focus-visible .core{animation:none;opacity:1}
 @media(prefers-reduced-motion:reduce){.pt .core{animation:none}}
+/* 모금 진행: 10만 원마다 교회 한 곳에 불이 켜지고, 다음 교회 둘레에 원이 차오름 */
+.pt .track,.pt .ring{fill:none;stroke-width:2.2;display:none;pointer-events:none}
+.pt .track{stroke:rgba(247,209,84,.28)}
+.pt .ring{stroke:#f7d154;stroke-linecap:round;stroke-dasharray:56.55;transition:stroke-dashoffset 1.2s ease}
+.pt.next .track,.pt.next .ring{display:inline}
+.pt.on .core{animation:none;opacity:1;fill:#fffbe8}
+.pt.on .glow{opacity:.6;transform:scale(.75)}
+.pt.pop .glow{animation:pop2 1.3s ease-out}
+@keyframes pop2{0%{opacity:1;transform:scale(.3)}40%{opacity:1;transform:scale(1.9)}100%{opacity:.6;transform:scale(.75)}}
+.pt.hit .glow{animation:hit 1s ease-out}
+@keyframes hit{0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.5)}}
+.pt.on.hit .glow{animation:pop2 1.3s ease-out}
+.littxt{text-align:center;color:var(--yel);font-weight:700;font-size:17px;line-height:1.5;margin:6px 0 0;min-height:3em}
+.littxt span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
 .verse{text-align:center}
 .verse blockquote{margin:0;font-size:19px;line-height:1.7;font-weight:600;color:var(--ivory)}
 .verse cite{display:block;margin-top:10px;font-style:normal;font-size:15px;color:var(--yel);font-weight:600}
@@ -83,6 +97,13 @@ textarea{min-height:100px;resize:vertical}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .chips button{min-height:48px;padding:0 4px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--white);font-size:15px;font-weight:600;white-space:nowrap}
 .chips button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:var(--dark);font-weight:800}
+.chips.cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips.cats button{white-space:normal;line-height:1.3;padding:6px 4px}
+.catdesc{font-size:14px;color:var(--soft);margin:8px 0 0;line-height:1.55}
+.catdesc:empty{display:none}
+.bycat{list-style:none;margin:14px 0 0;padding:0}
+.bycat li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-top:1px solid rgba(247,209,84,.2);font-size:15px;color:var(--soft)}
+.bycat b{color:var(--yel);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .amt{position:relative;margin-top:8px}
 .amt[hidden]{display:none}
 .amt input{padding-right:2.4em;text-align:right;font-variant-numeric:tabular-nums}
@@ -156,8 +177,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       <use href="#kr" fill="none" stroke="#c9a646" stroke-width="2" stroke-linejoin="round" opacity=".8" mask="url(#outside)"/>
       <use href="#kr" fill="#781f29" fill-opacity=".8"/>
       <g id="dots"></g>
+      <g id="fx" pointer-events="none"></g>
     </svg>
     </div>
+    <p class="littxt" id="litTxt" aria-live="polite"></p>
     <p class="hint">점을 눌러 방문 교회와 사역을 확인해 보세요</p>
   </div>
 </div>
@@ -188,6 +211,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       <div><b id="tSum">0만 원</b><span>모인 후원금</span></div>
       <div><b id="tCnt">0명</b><span>함께한 사람</span></div>
     </div>
+    <ul class="bycat" id="byCat"></ul>
     <p class="small" style="text-align:center">후원자가 입력한 금액 기준이에요.</p>
   </div>
 </section>
@@ -205,6 +229,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       <button class="btn ghost" id="copy" type="button">계좌번호 복사</button>
     </div>
     <form id="f" novalidate>
+      <label id="catL">후원 항목</label>
+      <div class="chips cats" id="cats" role="group" aria-labelledby="catL"></div>
+      <p class="catdesc" id="catDesc" aria-live="polite"></p>
       <label id="amtL">후원금액</label>
       <div class="chips" id="chips" role="group" aria-labelledby="amtL">
         <button type="button" data-n="10000">1만 원</button>
@@ -322,6 +349,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   const won = n => Number(n).toLocaleString('ko-KR') + '원';
   const man = n => Math.floor(Number(n) / 10000).toLocaleString('ko-KR') + '만 원';
   const PAGE = 20;
+  /* 후원 항목 (apps-script/Code.gs의 CATS와 이름을 같게) */
+  const CATS = [
+    {icon: '🎁', name: '성탄 선물', desc: '지방교회 성도님과 아이들에게 전할 성탄 선물'},
+    {icon: '🍚', name: '따뜻한 한 끼', desc: '청년들과 지방교회 성도님이 함께 나눌 식탁'},
+    {icon: '🎄', name: '사역 준비', desc: '새벽송과 성탄 공연, 전도에 필요한 준비물, 현지 교회의 요청에 따른 지원'}
+  ];
   const DEMO = [
     {text: '청년들 화이팅! 가는 곳마다 따뜻한 성탄이 되길 기도할게요.', ts: '2026-12-09T20:10:00'},
     {text: '작은 마음 보탭니다. 먼 길 다치지 말고 잘 다녀오세요 :)', ts: '2026-12-08T13:02:00'},
@@ -341,9 +374,105 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     g.dataset.i = i;
     g.style.setProperty('--d', (-Math.random() * 3).toFixed(2) + 's');
     g.style.setProperty('--t', (1.3 + Math.random() * 1.3).toFixed(2) + 's');
-    g.innerHTML = '<circle r="14" fill="transparent"/><circle class="glow" r="15" fill="url(#g)"/><circle class="core" r="3"/>';
+    g.innerHTML = '<circle r="14" fill="transparent"/><circle class="glow" r="15" fill="url(#g)"/><circle class="track" r="9"/><circle class="ring" r="9" transform="rotate(-90)" stroke-dashoffset="56.55"/><circle class="core" r="3"/>';
     dots.append(g);
   });
+
+  /* 불이 켜지는 순서: 지도에 고르게 흩어지도록 앞에 켜진 교회들과 가장 먼 교회부터 (누구에게나 같은 순서) */
+  const PER = 100000, N = CHURCHES.length, RING = 56.55;
+  const ORDER = (() => {
+    const left = CHURCHES.map((_, i) => i), out = left.splice(0, 1);
+    while (left.length) {
+      let best = 0, bd = -1;
+      left.forEach((j, k) => {
+        const d = Math.min(...out.map(o => Math.hypot(CHURCHES[o].x - CHURCHES[j].x, CHURCHES[o].y - CHURCHES[j].y)));
+        if (d > bd) { bd = d; best = k; }
+      });
+      out.push(left.splice(best, 1)[0]);
+    }
+    return out;
+  })();
+  const ptOf = i => dots.children[i];
+  let litNow = null, litMsgT = 0;
+  const showLit = (main, sub) => {
+    const el = $('litTxt');
+    el.textContent = main;
+    if (sub) {
+      const s = document.createElement('span');
+      s.textContent = sub;
+      el.append(s);
+    }
+  };
+  const litText = total => {
+    const n = Math.min(N, Math.floor(total / PER));
+    if (n >= N) return showLit(N + '곳 모두 불이 켜졌어요!');
+    if (!total) return showLit('후원이 모이면 교회마다 불이 켜져요', '10만 원이 모일 때마다 한 곳씩');
+    showLit(N + '곳 중 ' + n + '곳에 불이 켜졌어요', '다음 교회까지 ' + won(PER - total % PER));
+  };
+  const updateMap = total => {
+    const n = Math.min(N, Math.floor(total / PER));
+    const prog = n < N ? (total % PER) / PER : 0;
+    ORDER.forEach((idx, k) => {
+      const g = ptOf(idx);
+      g.classList.toggle('on', k < n);
+      g.classList.toggle('next', k === n);
+      if (k === n) g.querySelector('.ring').setAttribute('stroke-dashoffset', (RING * (1 - prog)).toFixed(2));
+      g.querySelector('.core').setAttribute('r', k < n ? '4.2' : '3');
+    });
+    if (litNow !== null && n > litNow) {
+      for (let k = litNow; k < n; k++) {
+        const g = ptOf(ORDER[k]);
+        g.classList.remove('pop'); void g.getBBox(); g.classList.add('pop');
+        setTimeout(() => g.classList.remove('pop'), 1400);
+      }
+    }
+    litNow = n;
+    if (!litMsgT) litText(total);
+  };
+
+  /* 후원 등록 순간: 지도를 보여 주고, 아래에서 빛이 날아올라 지금 차오르는 교회로 들어감 */
+  const flyTo = (idx, done) => {
+    const c = CHURCHES[idx], sx = 198, sy = 600, kx = sx + (c.x - sx) * .15, ky = c.y - 30;
+    const g = document.createElementNS(NS, 'g');
+    g.innerHTML = '<circle r="12" fill="url(#g)"/><circle r="2.6" fill="#fffbe8"/>';
+    $('fx').append(g);
+    const T = 1300, t0 = performance.now();
+    let over = false;
+    const end = () => { if (over) return; over = true; g.remove(); done(); };
+    setTimeout(end, T + 400); /* 화면이 멈춰 있어도(다른 탭 등) 꼭 마무리되게 */
+    const step = now => {
+      if (over) return;
+      let t = Math.min(1, (now - t0) / T);
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * kx + e * e * c.x;
+      const y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * ky + e * e * c.y;
+      g.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + (1 - .35 * e).toFixed(2) + ')');
+      if (t < 1) requestAnimationFrame(step); else end();
+    };
+    requestAnimationFrame(step);
+  };
+  let holdMap = false;
+  const celebrate = oldTotal => {
+    const n0 = Math.floor(oldTotal / PER);
+    const idx = n0 < N ? ORDER[n0] : ORDER[Math.floor(Math.random() * N)];
+    const finish = () => {
+      holdMap = false;
+      updateMap(state.total);
+      const g = ptOf(idx);
+      g.classList.remove('hit'); void g.getBBox(); g.classList.add('hit');
+      setTimeout(() => g.classList.remove('hit'), 1400);
+      const lit = Math.floor(state.total / PER) > n0 && n0 < N;
+      clearTimeout(litMsgT);
+      showLit(CHURCHES[idx].name + (lit ? '에 불이 켜졌어요!' : '에 빛이 더해졌어요'), '고맙습니다. 메리 크리스마스!');
+      litMsgT = setTimeout(() => { litMsgT = 0; litText(state.total); }, 4000);
+    };
+    holdMap = true;
+    if (still) return finish();
+    const box = document.querySelector('.mapbox'), r = box.getBoundingClientRect();
+    const inView = r.top > -r.height * .2 && r.bottom < innerHeight + r.height * .2;
+    if (!inView) box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    setTimeout(() => flyTo(idx, finish), inView ? 200 : 900);
+  };
   let lit = null;
   const light = g => { if (lit && lit !== g) lit.classList.remove('lit'); lit = g; if (g) g.classList.add('lit'); };
   dots.addEventListener('pointerdown', e => light(e.target.closest('.pt')));
@@ -482,7 +611,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     flowT = setTimeout(flow, 300);
   });
 
-  let state = {total: 0, count: 0, messages: []};
+  let state = {total: 0, count: 0, byCat: {}, messages: []};
   let shown = PAGE;
   let flowKey = null;
   const render = newFirst => {
@@ -490,6 +619,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     if (key !== flowKey) { flowKey = key; flow(); }
     $('tSum').textContent = man(state.total);
     $('tCnt').textContent = state.count.toLocaleString('ko-KR') + '명';
+    $('byCat').textContent = '';
+    for (const c of CATS) {
+      const li = document.createElement('li');
+      const s = document.createElement('span'), b = document.createElement('b');
+      s.textContent = c.icon + ' ' + c.name;
+      b.textContent = man(state.byCat[c.name] || 0);
+      li.append(s, b);
+      $('byCat').append(li);
+    }
+    if (!holdMap) updateMap(state.total);
     const wall = $('wall');
     wall.textContent = '';
     if (!state.messages.length) {
@@ -507,7 +646,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 
   const load = async () => {
     if (!API_URL) {
-      state = {total: 1850000, count: 42, messages: DEMO.slice()};
+      state = {total: 1850000, count: 42, byCat: {'성탄 선물': 720000, '따뜻한 한 끼': 610000, '사역 준비': 520000}, messages: DEMO.slice()};
       $('demo').hidden = false;
       render();
       return;
@@ -518,7 +657,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       const r = await fetch(API_URL + '?t=' + Date.now(), {signal: ctl.signal});
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || 'load');
-      state = {total: +d.total || 0, count: +d.count || 0, messages: Array.isArray(d.messages) ? d.messages : []};
+      state = {total: +d.total || 0, count: +d.count || 0, byCat: d.byCat && typeof d.byCat === 'object' ? d.byCat : {}, messages:Array.isArray(d.messages) ? d.messages : []};
       render();
     } catch (e) {
       $('wall').innerHTML = '<div class="empty">메시지를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>';
@@ -528,7 +667,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   };
 
   /* 후원 등록 */
-  let amount = 0;
+  let amount = 0, cat = '';
+  for (const c of CATS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.c = c.name;
+    b.setAttribute('aria-pressed', 'false');
+    b.textContent = c.icon + ' ' + c.name;
+    $('cats').append(b);
+  }
+  const syncCats = () => {
+    for (const b of $('cats').children) b.setAttribute('aria-pressed', String(b.dataset.c === cat));
+    const c = CATS.find(x => x.name === cat);
+    $('catDesc').textContent = c ? c.desc : '';
+  };
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    cat = b.dataset.c;
+    syncCats();
+  });
   const syncChips = mode => {
     for (const b of $('chips').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.n === mode));
   };
@@ -568,6 +726,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   const resetForm = () => {
     $('f').reset();
     amount = 0;
+    cat = '';
+    syncCats();
     $('amtBox').hidden = true;
     syncChips('');
     $('len').textContent = '0';
@@ -577,6 +737,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     e.preventDefault();
     const name = $('name').value.trim();
     const text = $('text').value.trim();
+    if (!cat) return say('후원 항목을 골라 주세요.', true);
     if (amount < 1000) return say('후원금액을 골라 주세요. 직접입력은 1,000원 이상이에요.', true);
     if (amount > 10000000) return say('금액을 다시 확인해 주세요.', true);
     if (!name) return say('입금자명을 적어 주세요.', true), $('name').focus();
@@ -584,13 +745,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     try { last = +localStorage.getItem('sns-cb-last') || 0; } catch (err) {}
     if (Date.now() - last < 30000) return say('잠시 뒤에 다시 등록해 주세요.', true);
 
-    const amt = amount;
+    const amt = amount, ct = cat;
     const done = () => {
       try { localStorage.setItem('sns-cb-last', String(Date.now())); } catch (err) {}
+      const oldTotal = state.total;
       state.total += amt;
       state.count += 1;
+      state.byCat[ct] = (state.byCat[ct] || 0) + amt;
       if (text) state.messages.unshift({text, ts: new Date().toString()});
+      holdMap = true;
       render(true);
+      celebrate(oldTotal);
       resetForm();
       say(name + '님, ' + won(amt) + '의 사랑을 함께해 주셔서 고맙습니다. 메리 크리스마스!');
     };
@@ -599,7 +764,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     $('send').disabled = true;
     say('등록하는 중이에요…');
     try {
-      const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({amount: amt, name, text, website: $('website').value})});
+      const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({amount: amt, name, text, cat: ct, website: $('website').value})});
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || 'save');
       done();
