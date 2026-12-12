@@ -707,6 +707,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     for (const b of $('cats').children) b.setAttribute('aria-pressed', String(b.dataset.c === cat));
     const c = CATS.find(x => x.name === cat);
     $('catDesc').textContent = c ? c.desc : '';
+    /* 고른 버튼 아래쪽에 맞춰 정렬: 첫째 왼쪽, 둘째 가운데, 셋째 오른쪽 */
+    $('catDesc').style.textAlign = ['left', 'center', 'right'][CATS.indexOf(c)] || 'left';
   };
   $('cats').addEventListener('click', e => {
     const b = e.target.closest('button');
