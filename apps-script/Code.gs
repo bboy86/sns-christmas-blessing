@@ -15,7 +15,7 @@
 
 const SHEET_NAME = '후원';
 const MAX_MESSAGES = 200;      // 페이지에 보여 줄 최신 메시지 수
-const MAX_WRITES_PER_MIN = 30; // 1분에 받을 수 있는 최대 등록 수 (장난 방지)
+const MAX_WRITES_PER_MIN = 300; // 1분에 받을 수 있는 최대 등록 수 (봇이 수천 건씩 넣는 것만 막는 넉넉한 값)
 const CATS = ['성탄 선물', '따뜻한 한 끼', '사역 준비']; // 후원 항목 (index.html과 같게)
 
 function sheet_() {
