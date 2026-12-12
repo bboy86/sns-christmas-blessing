@@ -451,11 +451,35 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     };
     requestAnimationFrame(step);
   };
+  /* 빛이 꽂히는 순간: 교회를 중심으로 빛이 화면 가득 퍼졌다가 사라짐 */
+  const burstAt = idx => {
+    const r = ptOf(idx).querySelector('.core').getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const mk = (css, frames, ms) => {
+      const el = document.createElement('div');
+      el.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;z-index:6;' + css;
+      document.body.append(el);
+      const a = el.animate(frames, {duration: ms, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards'});
+      a.onfinish = () => el.remove();
+      setTimeout(() => el.remove(), ms + 200);
+    };
+    const s = (far * 2.4 / 40).toFixed(1);
+    /* 금빛으로 화면을 덮는 빛 */
+    mk('background:radial-gradient(circle,rgba(255,251,232,.95) 0,rgba(247,209,84,.7) 30%,rgba(247,209,84,.25) 55%,rgba(247,209,84,0) 70%)',
+      [{transform: 'scale(0)', opacity: 1}, {transform: 'scale(' + s * .55 + ')', opacity: .95, offset: .45}, {transform: 'scale(' + s + ')', opacity: 0}], 1600);
+    /* 퍼져 나가는 빛의 고리 */
+    const D = Math.round(far * 1.1);
+    mk('border:3px solid rgba(255,240,190,.9);box-shadow:0 0 24px rgba(247,209,84,.8),inset 0 0 24px rgba(247,209,84,.6)',
+      [{width: '0px', height: '0px', margin: '0px', opacity: 1}, {width: D + 'px', height: D + 'px', margin: -D / 2 + 'px 0 0 ' + -D / 2 + 'px', opacity: 0}], 1200);
+  };
+
   let holdMap = false;
   const celebrate = oldTotal => {
     const n0 = Math.floor(oldTotal / PER);
     const idx = n0 < N ? ORDER[n0] : ORDER[Math.floor(Math.random() * N)];
     const finish = () => {
+      if (!still && document.body.animate) burstAt(idx);
       holdMap = false;
       updateMap(state.total);
       const g = ptOf(idx);
@@ -743,7 +767,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     if (!name) return say('입금자명을 적어 주세요.', true), $('name').focus();
     let last = 0;
     try { last = +localStorage.getItem('sns-cb-last') || 0; } catch (err) {}
-    if (Date.now() - last < 30000) return say('잠시 뒤에 다시 등록해 주세요.', true);
+    if (Date.now() - last < 10000) return say('잠시 뒤에 다시 등록해 주세요.', true);
 
     const amt = amount, ct = cat;
     const done = () => {
