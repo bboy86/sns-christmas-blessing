@@ -47,11 +47,11 @@ section{padding-block:40px}
 .hint{text-align:center;font-size:14px;color:var(--soft);margin:2px 0 0}
 .pt{cursor:pointer;outline:none}
 .pt .glow{opacity:0;transition:opacity .25s,transform .25s;transform-box:fill-box;transform-origin:center;transform:scale(.5)}
-.pt .core{fill:#f3d98a;transition:fill .2s,r .2s}
+.pt .core{fill:#ebcd80;transition:fill .2s,r .2s}
 .pt:hover .glow,.pt.lit .glow,.pt:focus-visible .glow,.pt.sel .glow{opacity:1;transform:scale(1)}
 .pt:hover .core,.pt.lit .core,.pt.sel .core,.pt:focus-visible .core{fill:#fffbe8}
 .pt .core{animation:twinkle 3s ease-in-out infinite;animation-delay:var(--d,0s);animation-duration:var(--t,3s)}
-@keyframes twinkle{0%,22%,48%,100%{opacity:.5}8%{opacity:1}34%{opacity:.85}}
+@keyframes twinkle{0%,100%{opacity:.42}50%{opacity:.7}}
 .pt:hover .core,.pt.lit .core,.pt.sel .core,.pt:focus-visible .core{animation:none;opacity:1}
 @media(prefers-reduced-motion:reduce){.pt .core{animation:none}}
 /* 모금 진행: 10명이 함께할 때마다 교회 한 곳에 불이 켜지고, 다음 교회 둘레에 원이 차오름 */
@@ -177,7 +177,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
       </defs>
       <!-- 안쪽 행정구역 경계선은 얇게, 바깥 해안선은 원래 두께 그대로 -->
       <use href="#kr" fill="none" stroke="#c9a646" stroke-width=".33" stroke-linejoin="round" opacity=".8"/>
-      <use href="#kr" fill="none" stroke="#c9a646" stroke-width="2" stroke-linejoin="round" opacity=".8" mask="url(#outside)"/>
+      <use href="#kr" fill="none" stroke="#c9a646" stroke-width="1.4" stroke-linejoin="round" opacity=".8" mask="url(#outside)"/>
       <use href="#kr" fill="#781f29" fill-opacity=".8"/>
       <g id="dots"></g>
       <g id="fx" pointer-events="none"></g>
@@ -375,8 +375,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
     g.setAttribute('role', 'button');
     g.setAttribute('aria-label', c.name);
     g.dataset.i = i;
-    g.style.setProperty('--d', (-Math.random() * 3).toFixed(2) + 's');
-    g.style.setProperty('--t', (1.3 + Math.random() * 1.3).toFixed(2) + 's');
+    g.style.setProperty('--d', (-Math.random() * 4).toFixed(2) + 's');
+    g.style.setProperty('--t', (2.6 + Math.random() * 1.6).toFixed(2) + 's');
     g.innerHTML = '<circle r="14" fill="transparent"/><circle class="glow" r="15" fill="url(#g)"/><circle class="track" r="9"/><circle class="ring" r="9" transform="rotate(-90)" stroke-dashoffset="56.55"/><circle class="core" r="3"/>';
     dots.append(g);
   });
