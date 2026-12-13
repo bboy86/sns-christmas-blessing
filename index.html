@@ -612,10 +612,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
   /* 지도 뒤로 흐르는 응원메시지 (최신순, 한 줄이 지도 높이를 약 20초에 지나감) */
   const flowEl = $('flow');
   let flowAnim = null, flowW = 0;
+  const SHOW_FLOW = false;
   const flow = () => {
     if (flowAnim) { flowAnim.cancel(); flowAnim = null; }
     flowEl.textContent = '';
     flowEl.style.transform = '';
+    if (!SHOW_FLOW) return; /* 지도 뒤로 흐르는 메시지 끔 (다시 켜려면 SHOW_FLOW = true) */
     const list = state.messages.slice(0, 200);
     if (!list.length) return;
     for (const m of list) {
