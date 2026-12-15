@@ -60,12 +60,16 @@ section{padding-block:40px}
 .pt .ring{stroke:#f7d154;stroke-linecap:round;stroke-dasharray:56.55;transition:stroke-dashoffset 1.2s ease}
 .pt.next .track,.pt.next .ring{display:inline}
 .pt.on .core{animation:none;opacity:1;fill:#fffbe8}
-.pt.on .glow{opacity:.6;transform:scale(.75)}
+/* 불 켜진 교회: 크기는 그대로, 둘레 빛이 별처럼 짧게 반짝임 */
+.pt.on .glow{opacity:.6;transform:scale(.75);animation:sparkle 2s linear infinite;animation-delay:var(--d,0s);animation-duration:calc(var(--t,3s) * .6)}
+@keyframes sparkle{0%,24%,50%,100%{opacity:.5}9%{opacity:.95}36%{opacity:.78}}
+.pt.on:hover .glow,.pt.on.lit .glow,.pt.on.sel .glow,.pt.on:focus-visible .glow{animation:none;opacity:1;transform:scale(1)}
 .pt.pop .glow{animation:pop2 1.3s ease-out}
 @keyframes pop2{0%{opacity:1;transform:scale(.3)}40%{opacity:1;transform:scale(1.9)}100%{opacity:.6;transform:scale(.75)}}
 .pt.hit .glow{animation:hit 1s ease-out}
 @keyframes hit{0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.5)}}
 .pt.on.hit .glow{animation:pop2 1.3s ease-out}
+@media(prefers-reduced-motion:reduce){.pt.on .glow{animation:none}}
 .littxt{text-align:center;color:var(--yel);font-weight:700;font-size:17px;line-height:1.5;margin:6px 0 0;min-height:3em}
 .littxt span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
 .verse{text-align:center}
